@@ -10,6 +10,7 @@ const { setupAuthRoutes, authMiddleware } = require('./lib/api/auth')
 const { setupProjectRoutes } = require('./lib/api/projects')
 const { setupExperienceRoutes } = require('./lib/api/experiences')
 const { setupContentRoutes } = require('./lib/api/content')
+const { setupMessageRoutes } = require('./lib/api/messages')
 
 const dev = process.env.NODE_ENV !== 'production'
 const hostname = 'localhost'
@@ -34,6 +35,7 @@ app.prepare().then(() => {
     setupProjectRoutes(expressApp, authMiddleware)
     setupExperienceRoutes(expressApp, authMiddleware)
     setupContentRoutes(expressApp, authMiddleware)
+    setupMessageRoutes(expressApp, authMiddleware)
 
     // Handle all other routes with Next.js
     expressApp.use((req, res) => {

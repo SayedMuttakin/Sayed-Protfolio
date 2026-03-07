@@ -14,6 +14,8 @@ export default function Contact(): React.JSX.Element {
     const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
     const [focusedField, setFocusedField] = useState<string | null>(null);
     const [submitted, setSubmitted] = useState(false);
+    const [sending, setSending] = useState(false);
+    const [error, setError] = useState("");
     const [contactInfo, setContactInfo] = useState<ContactData>({ email: "sayedhossen366@gmail.com", location: "Bangladesh", availability: "Open for Work" });
     const sectionRef = useRef<HTMLElement>(null);
 
@@ -33,15 +35,33 @@ export default function Contact(): React.JSX.Element {
         return () => observer.disconnect();
     }, []);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        const mailtoLink = `mailto:${contactInfo.email}?subject=${encodeURIComponent(formData.subject || "Portfolio Inquiry")}&body=${encodeURIComponent(`Name: ${formData.name}\nEmail: ${formData.email}\n\nMessage:\n${formData.message}`)}`;
-        window.open(mailtoLink, "_blank");
-        setSubmitted(true);
-        setTimeout(() => {
-            setSubmitted(false);
-            setFormData({ name: "", email: "", subject: "", message: "" });
-        }, 3000);
+        setSending(true);
+        setError("");
+
+        try {
+            const res = await fetch("/api/contact/send", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(formData),
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                setSubmitted(true);
+                setTimeout(() => {
+                    setSubmitted(false);
+                    setFormData({ name: "", email: "", subject: "", message: "" });
+                }, 4000);
+            } else {
+                setError(data.error || "Failed to send message");
+            }
+        } catch {
+            setError("Network error. Please try again.");
+        } finally {
+            setSending(false);
+        }
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -86,12 +106,10 @@ export default function Contact(): React.JSX.Element {
             id="contact"
             className="py-24 px-6 bg-[#110720] relative overflow-hidden"
         >
-            {/* Background Glows */}
             <div className="absolute top-0 left-1/4 w-96 h-96 bg-purple-600/8 rounded-full blur-[150px] pointer-events-none"></div>
             <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-violet-600/8 rounded-full blur-[150px] pointer-events-none"></div>
 
             <div className="container mx-auto max-w-6xl relative z-10">
-                {/* Section Header */}
                 <motion.div
                     className="text-center mb-16"
                     initial={{ opacity: 0, y: 40 }}
@@ -123,7 +141,6 @@ export default function Contact(): React.JSX.Element {
                 </motion.div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 lg:gap-16">
-                    {/* Left: Contact Info */}
                     <motion.div
                         className="lg:col-span-2 space-y-6"
                         initial={{ opacity: 0, x: -60 }}
@@ -172,7 +189,6 @@ export default function Contact(): React.JSX.Element {
                         ))}
                     </motion.div>
 
-                    {/* Right: Contact Form */}
                     <motion.div
                         className="lg:col-span-3"
                         initial={{ opacity: 0, x: 60 }}
@@ -181,159 +197,60 @@ export default function Contact(): React.JSX.Element {
                     >
                         <form onSubmit={handleSubmit} className="space-y-5">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                {/* Name Field */}
-                                <motion.div
-                                    className="relative"
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={isVisible ? { opacity: 1, y: 0 } : {}}
-                                    transition={{ delay: 0.5, duration: 0.4 }}
-                                >
-                                    <label
-                                        className={`absolute left-4 transition-all duration-300 pointer-events-none ${focusedField === "name" || formData.name
-                                            ? "top-2 text-[11px] text-purple-400 font-medium"
-                                            : "top-4 text-sm text-white/30"
-                                            }`}
-                                    >
-                                        Your Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="name"
-                                        value={formData.name}
-                                        onChange={handleChange}
-                                        onFocus={() => setFocusedField("name")}
-                                        onBlur={() => setFocusedField(null)}
-                                        required
-                                        className={`w-full pt-6 pb-3 px-4 rounded-xl bg-white/[0.03] border text-white text-sm outline-none transition-all duration-300 ${focusedField === "name"
-                                            ? "border-purple-500/50 bg-white/[0.06] shadow-[0_0_20px_rgba(139,92,246,0.1)]"
-                                            : "border-white/[0.08] hover:border-white/15"
-                                            }`}
-                                    />
+                                <motion.div className="relative" initial={{ opacity: 0, y: 20 }} animate={isVisible ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.5, duration: 0.4 }}>
+                                    <label className={`absolute left-4 transition-all duration-300 pointer-events-none ${focusedField === "name" || formData.name ? "top-2 text-[11px] text-purple-400 font-medium" : "top-4 text-sm text-white/30"}`}>Your Name</label>
+                                    <input type="text" name="name" value={formData.name} onChange={handleChange} onFocus={() => setFocusedField("name")} onBlur={() => setFocusedField(null)} required className={`w-full pt-6 pb-3 px-4 rounded-xl bg-white/[0.03] border text-white text-sm outline-none transition-all duration-300 ${focusedField === "name" ? "border-purple-500/50 bg-white/[0.06] shadow-[0_0_20px_rgba(139,92,246,0.1)]" : "border-white/[0.08] hover:border-white/15"}`} />
                                 </motion.div>
-
-                                {/* Email Field */}
-                                <motion.div
-                                    className="relative"
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={isVisible ? { opacity: 1, y: 0 } : {}}
-                                    transition={{ delay: 0.55, duration: 0.4 }}
-                                >
-                                    <label
-                                        className={`absolute left-4 transition-all duration-300 pointer-events-none ${focusedField === "email" || formData.email
-                                            ? "top-2 text-[11px] text-purple-400 font-medium"
-                                            : "top-4 text-sm text-white/30"
-                                            }`}
-                                    >
-                                        Your Email
-                                    </label>
-                                    <input
-                                        type="email"
-                                        name="email"
-                                        value={formData.email}
-                                        onChange={handleChange}
-                                        onFocus={() => setFocusedField("email")}
-                                        onBlur={() => setFocusedField(null)}
-                                        required
-                                        className={`w-full pt-6 pb-3 px-4 rounded-xl bg-white/[0.03] border text-white text-sm outline-none transition-all duration-300 ${focusedField === "email"
-                                            ? "border-purple-500/50 bg-white/[0.06] shadow-[0_0_20px_rgba(139,92,246,0.1)]"
-                                            : "border-white/[0.08] hover:border-white/15"
-                                            }`}
-                                    />
+                                <motion.div className="relative" initial={{ opacity: 0, y: 20 }} animate={isVisible ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.55, duration: 0.4 }}>
+                                    <label className={`absolute left-4 transition-all duration-300 pointer-events-none ${focusedField === "email" || formData.email ? "top-2 text-[11px] text-purple-400 font-medium" : "top-4 text-sm text-white/30"}`}>Your Email</label>
+                                    <input type="email" name="email" value={formData.email} onChange={handleChange} onFocus={() => setFocusedField("email")} onBlur={() => setFocusedField(null)} required className={`w-full pt-6 pb-3 px-4 rounded-xl bg-white/[0.03] border text-white text-sm outline-none transition-all duration-300 ${focusedField === "email" ? "border-purple-500/50 bg-white/[0.06] shadow-[0_0_20px_rgba(139,92,246,0.1)]" : "border-white/[0.08] hover:border-white/15"}`} />
                                 </motion.div>
                             </div>
 
-                            {/* Subject Field */}
-                            <motion.div
-                                className="relative"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={isVisible ? { opacity: 1, y: 0 } : {}}
-                                transition={{ delay: 0.6, duration: 0.4 }}
-                            >
-                                <label
-                                    className={`absolute left-4 transition-all duration-300 pointer-events-none ${focusedField === "subject" || formData.subject
-                                        ? "top-2 text-[11px] text-purple-400 font-medium"
-                                        : "top-4 text-sm text-white/30"
-                                        }`}
-                                >
-                                    Subject
-                                </label>
-                                <input
-                                    type="text"
-                                    name="subject"
-                                    value={formData.subject}
-                                    onChange={handleChange}
-                                    onFocus={() => setFocusedField("subject")}
-                                    onBlur={() => setFocusedField(null)}
-                                    required
-                                    className={`w-full pt-6 pb-3 px-4 rounded-xl bg-white/[0.03] border text-white text-sm outline-none transition-all duration-300 ${focusedField === "subject"
-                                        ? "border-purple-500/50 bg-white/[0.06] shadow-[0_0_20px_rgba(139,92,246,0.1)]"
-                                        : "border-white/[0.08] hover:border-white/15"
-                                        }`}
-                                />
+                            <motion.div className="relative" initial={{ opacity: 0, y: 20 }} animate={isVisible ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.6, duration: 0.4 }}>
+                                <label className={`absolute left-4 transition-all duration-300 pointer-events-none ${focusedField === "subject" || formData.subject ? "top-2 text-[11px] text-purple-400 font-medium" : "top-4 text-sm text-white/30"}`}>Subject</label>
+                                <input type="text" name="subject" value={formData.subject} onChange={handleChange} onFocus={() => setFocusedField("subject")} onBlur={() => setFocusedField(null)} required className={`w-full pt-6 pb-3 px-4 rounded-xl bg-white/[0.03] border text-white text-sm outline-none transition-all duration-300 ${focusedField === "subject" ? "border-purple-500/50 bg-white/[0.06] shadow-[0_0_20px_rgba(139,92,246,0.1)]" : "border-white/[0.08] hover:border-white/15"}`} />
                             </motion.div>
 
-                            {/* Message Field */}
-                            <motion.div
-                                className="relative"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={isVisible ? { opacity: 1, y: 0 } : {}}
-                                transition={{ delay: 0.65, duration: 0.4 }}
-                            >
-                                <label
-                                    className={`absolute left-4 transition-all duration-300 pointer-events-none ${focusedField === "message" || formData.message
-                                        ? "top-2 text-[11px] text-purple-400 font-medium"
-                                        : "top-4 text-sm text-white/30"
-                                        }`}
-                                >
-                                    Your Message
-                                </label>
-                                <textarea
-                                    name="message"
-                                    value={formData.message}
-                                    onChange={handleChange}
-                                    onFocus={() => setFocusedField("message")}
-                                    onBlur={() => setFocusedField(null)}
-                                    required
-                                    rows={5}
-                                    className={`w-full pt-6 pb-3 px-4 rounded-xl bg-white/[0.03] border text-white text-sm outline-none transition-all duration-300 resize-none ${focusedField === "message"
-                                        ? "border-purple-500/50 bg-white/[0.06] shadow-[0_0_20px_rgba(139,92,246,0.1)]"
-                                        : "border-white/[0.08] hover:border-white/15"
-                                        }`}
-                                />
+                            <motion.div className="relative" initial={{ opacity: 0, y: 20 }} animate={isVisible ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.65, duration: 0.4 }}>
+                                <label className={`absolute left-4 transition-all duration-300 pointer-events-none ${focusedField === "message" || formData.message ? "top-2 text-[11px] text-purple-400 font-medium" : "top-4 text-sm text-white/30"}`}>Your Message</label>
+                                <textarea name="message" value={formData.message} onChange={handleChange} onFocus={() => setFocusedField("message")} onBlur={() => setFocusedField(null)} required rows={5} className={`w-full pt-6 pb-3 px-4 rounded-xl bg-white/[0.03] border text-white text-sm outline-none transition-all duration-300 resize-none ${focusedField === "message" ? "border-purple-500/50 bg-white/[0.06] shadow-[0_0_20px_rgba(139,92,246,0.1)]" : "border-white/[0.08] hover:border-white/15"}`} />
                             </motion.div>
 
-                            {/* Submit Button */}
+                            {error && (
+                                <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="text-red-400 text-sm bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-2">
+                                    {error}
+                                </motion.div>
+                            )}
+
                             <motion.button
                                 type="submit"
-                                disabled={submitted}
+                                disabled={submitted || sending}
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={isVisible ? { opacity: 1, y: 0 } : {}}
                                 transition={{ delay: 0.7, duration: 0.4 }}
-                                whileHover={{ scale: submitted ? 1 : 1.02, boxShadow: submitted ? "none" : "0 15px 35px rgba(139,92,246,0.3)" }}
-                                whileTap={{ scale: submitted ? 1 : 0.98 }}
-                                className={`w-full py-4 rounded-xl font-bold text-base transition-all duration-500 relative overflow-hidden group ${submitted
-                                    ? "bg-green-500/20 border border-green-500/30 text-green-400"
-                                    : "bg-gradient-to-r from-purple-600 to-violet-500 text-white shadow-lg shadow-purple-500/25"
-                                    }`}
+                                whileHover={{ scale: submitted || sending ? 1 : 1.02, boxShadow: submitted || sending ? "none" : "0 15px 35px rgba(139,92,246,0.3)" }}
+                                whileTap={{ scale: submitted || sending ? 1 : 0.98 }}
+                                className={`w-full py-4 rounded-xl font-bold text-base transition-all duration-500 relative overflow-hidden group ${submitted ? "bg-green-500/20 border border-green-500/30 text-green-400" : sending ? "bg-purple-500/20 border border-purple-500/30 text-purple-300" : "bg-gradient-to-r from-purple-600 to-violet-500 text-white shadow-lg shadow-purple-500/25"}`}
                             >
-                                {/* Shine Effect */}
-                                {!submitted && (
+                                {!submitted && !sending && (
                                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>
                                 )}
                                 <span className="relative z-10 flex items-center justify-center gap-2">
                                     {submitted ? (
                                         <>
-                                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                            Message Sent!
+                                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                                            Message Sent Successfully!
+                                        </>
+                                    ) : sending ? (
+                                        <>
+                                            <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                                            Sending...
                                         </>
                                     ) : (
                                         <>
                                             Send Message
-                                            <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
-                                            </svg>
+                                            <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" /></svg>
                                         </>
                                     )}
                                 </span>
